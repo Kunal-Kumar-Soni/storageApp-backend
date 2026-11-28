@@ -8,6 +8,7 @@ import {
   deleteS3File,
   getS3FileMetaData,
 } from "../config/s3.js";
+import { hasDeletedAncestor } from "../services/directoryService.js";
 
 export const updateDirectoriesSize = async (parentId, deltaSize) => {
   while (parentId) {
@@ -20,14 +21,19 @@ export const updateDirectoriesSize = async (parentId, deltaSize) => {
 
 export const getFiles = async (req, res, next) => {
   const { id } = req.params;
-
-  const fileData = await File.findOne({ _id: id, userId: req.user._id }).lean();
-
-  if (!fileData) {
-    return res.status(404).json({ error: "File not found!" });
-  }
+  const user = req.user;
 
   try {
+    const fileData = await File.findOne({ _id: id, userId: req.user._id }).lean();
+
+    if (
+      !fileData ||
+      fileData.isDeleted ||
+      (await hasDeletedAncestor(fileData.parentDirId, user._id))
+    ) {
+      return res.status(404).json({ error: "File not found or moved to trash!" });
+    }
+
     if (req.query.action === "download") {
       const fileUrl = await createGetSignedUrl({
         key: `${id}${fileData.extension}`,
@@ -50,14 +56,15 @@ export const getFiles = async (req, res, next) => {
 
 export const renameFile = async (req, res, next) => {
   const { id } = req.params;
-
-  const file = await File.findOne({ _id: id, userId: req.user._id });
-
-  if (!file) {
-    return res.status(404).json({ error: "File not found!" });
-  }
+  const user = req.user;
 
   try {
+    const file = await File.findOne({ _id: id, userId: req.user._id, isDeleted: false });
+
+    if (!file || (await hasDeletedAncestor(file.parentDirId, user._id))) {
+      return res.status(404).json({ error: "File not found or moved to trash!" });
+    }
+
     file.name = req.body.newFilename;
     await file.save();
 
@@ -71,21 +78,20 @@ export const renameFile = async (req, res, next) => {
 export const deleteFile = async (req, res, next) => {
   const { id } = req.params;
 
-  const file = await File.findOne({
-    _id: id,
-    userId: req.user._id,
-  });
-
-  if (!file) {
-    return res.status(404).json({ error: "File not found!" });
-  }
-
   try {
-    await file.deleteOne();
-    await updateDirectoriesSize(file.parentDirId, -file.size);
-    await deleteS3File(`${file.id}${file.extension}`);
+    const file = await File.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
 
-    return res.status(200).json({ message: "File Deleted Successfully" });
+    if (!file) {
+      return res.status(404).json({ error: "File not found!" });
+    }
+
+    file.isDeleted = true;
+    await file.save();
+
+    return res.json({ message: "File moved to the trash!" });
   } catch (err) {
     next(err);
   }
@@ -93,6 +99,7 @@ export const deleteFile = async (req, res, next) => {
 
 export const uploadInitiate = async (req, res, next) => {
   const parentDirId = req.body.parentDirId || req.user.rootDirId;
+
   try {
     const parentDirData = await Directory.findOne({
       _id: parentDirId,
@@ -100,8 +107,12 @@ export const uploadInitiate = async (req, res, next) => {
     });
 
     // Check if parent directory exists
-    if (!parentDirData) {
-      return res.status(404).json({ error: "Parent directory not found!" });
+    if (
+      !parentDirData ||
+      parentDirData.isDeleted ||
+      (await hasDeletedAncestor(parentDirData.parentDirId, req.user._id))
+    ) {
+      return res.status(404).json({ error: "Parent directory not found or moved to trash!" });
     }
 
     const requestedName = req.body.name;
@@ -153,34 +164,42 @@ export const uploadInitiate = async (req, res, next) => {
 
     return res.json({ uploadedSignedUrl, fileId: insertedFile.id });
   } catch (err) {
-    console.log(err);
     return next(err);
   }
 };
 
-export const uploadComplete = async (req, res) => {
-  const fileData = await File.findOne({
-    _id: req.body.fileId,
-    userId: req.user._id,
-    isUploading: true,
-  });
-
-  if (!fileData) {
-    return res.status(404).json({ error: "File not found in our records!" });
-  }
-
+export const uploadComplete = async (req, res, next) => {
   try {
-    const fileMetaData = await getS3FileMetaData(`${fileData.id}${fileData.extension}`);
+    const fileData = await File.findOne({
+      _id: req.body.fileId,
+      userId: req.user._id,
+      isUploading: true,
+    });
+
+    if (!fileData) {
+      return res.status(404).json({ error: "File not found or moved to trash!" });
+    }
+    const s3FileName = `${fileData.id}${fileData.extension}`;
+
+    if (fileData.isDeleted || (await hasDeletedAncestor(fileData.parentDirId, req.user._id))) {
+      await deleteS3File(s3FileName);
+      await fileData.deleteOne();
+      return res.status(404).json({ error: "File not found or moved to trash!" });
+    }
+
+    const fileMetaData = await getS3FileMetaData(s3FileName);
+
     if (fileData.size !== fileMetaData.ContentLength) {
+      await deleteS3File(s3FileName);
       await fileData.deleteOne();
       return res.status(400).json({ error: "File size doesn't match" });
     }
+
     fileData.isUploading = false;
     await fileData.save();
     await updateDirectoriesSize(fileData.parentDirId, fileData.size);
     return res.json({ message: "upload completed" });
   } catch (err) {
-    await fileData.deleteOne();
-    return res.status(404).json({ error: "File couldn't upload properly" });
+    next(err);
   }
 };

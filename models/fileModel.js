@@ -26,9 +26,18 @@ const fileSchema = new Schema(
     isUploading: {
       type: Schema.Types.Boolean,
     },
+    isDeleted: {
+      type: Schema.Types.Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { strict: "throw", timestamps: true },
 );
+
 
 const File = model("File", fileSchema);
 export default File;

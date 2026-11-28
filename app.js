@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import directoryRoutes from "./routes/directoryRoutes.js";
 import filesRoutes from "./routes/filesRoutes.js";
+import trashRoutes from "./routes/trashRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
@@ -46,12 +47,13 @@ app.get("/", (req, res) => {
 app.use("/directory", checkAuth, directoryRoutes);
 app.use("/file", checkAuth, filesRoutes);
 app.use("/subscriptions", checkAuth, subscriptionRoutes);
+app.use("/trash", checkAuth, trashRoutes);
 app.use("/", userRoutes);
 app.use("/auth", authRoutes);
 app.use("/webhooks", webhookRoutes);
 
 app.use((err, req, res, next) => {
-  console.log(err);
+  console.log(err.errorResponse.errInfo.details.schemaRulesNotSatisfied);
   return res.status(err.status || 500).json({ error: "Something went wrong!" });
 });
 

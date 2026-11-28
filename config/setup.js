@@ -70,7 +70,7 @@ try {
     validator: {
       $jsonSchema: {
         bsonType: "object",
-        required: ["_id", "name", "size", "parentDirId", "userId"],
+        required: ["_id", "name", "size", "parentDirId", "userId", "isDeleted"],
         properties: {
           _id: {
             bsonType: "objectId",
@@ -96,6 +96,12 @@ try {
           updatedAt: {
             bsonType: "date",
           },
+          isDeleted: {
+            bsonType: "bool",
+          },
+          deletedAt: {
+            bsonType: ["date", "null"],
+          },
         },
         additionalProperties: false,
       },
@@ -109,7 +115,7 @@ try {
     validator: {
       $jsonSchema: {
         bsonType: "object",
-        required: ["_id", "extension", "name", "size", "parentDirId", "userId"],
+        required: ["_id", "extension", "name", "size", "parentDirId", "userId", "isDeleted"],
         properties: {
           _id: {
             bsonType: "objectId",
@@ -140,6 +146,12 @@ try {
           },
           isUploading: {
             bsonType: "bool",
+          },
+          isDeleted: {
+            bsonType: "bool",
+          },
+          deletedAt: {
+            bsonType: ["date", "null"],
           },
         },
         additionalProperties: false,

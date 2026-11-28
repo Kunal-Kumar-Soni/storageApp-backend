@@ -27,8 +27,6 @@ const userSchema = new Schema(
     },
     picture: {
       type: String,
-      default:
-        "https://img.magnific.com/premium-vector/default-avatar-profile-icon-social-media-user-image-gray-avatar-icon-blank-profile-silhouette-vector-illustration_561158-3407.jpg?semt=ais_hybrid&w=740&q=80",
     },
     role: {
       type: String,

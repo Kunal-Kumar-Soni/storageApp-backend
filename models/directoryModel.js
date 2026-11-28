@@ -20,9 +20,18 @@ const directorySchema = new Schema(
       default: null,
       ref: "Directory",
     },
+    isDeleted: {
+      type: Schema.Types.Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { strict: "throw", timestamps: true },
 );
+
 
 const Directory = model("Directory", directorySchema);
 export default Directory;
