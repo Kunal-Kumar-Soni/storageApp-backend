@@ -8,8 +8,7 @@ import { deleteFilePermanently } from "./fileService.js";
 
 await connectDB();
 
-// const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-const cutoff = new Date(Date.now() - 60 * 1000);
+const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
 const timeToDeleteFile = async () => {
   try {
