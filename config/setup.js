@@ -70,7 +70,7 @@ try {
     validator: {
       $jsonSchema: {
         bsonType: "object",
-        required: ["_id", "name", "size", "parentDirId", "userId", "isDeleted"],
+        required: ["_id", "name", "size", "parentDirId", "userId", "isDeleted", "deletedAt"],
         properties: {
           _id: {
             bsonType: "objectId",
@@ -115,7 +115,16 @@ try {
     validator: {
       $jsonSchema: {
         bsonType: "object",
-        required: ["_id", "extension", "name", "size", "parentDirId", "userId", "isDeleted"],
+        required: [
+          "_id",
+          "extension",
+          "name",
+          "size",
+          "parentDirId",
+          "userId",
+          "isDeleted",
+          "deletedAt",
+        ],
         properties: {
           _id: {
             bsonType: "objectId",

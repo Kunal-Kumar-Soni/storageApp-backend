@@ -38,6 +38,5 @@ const fileSchema = new Schema(
   { strict: "throw", timestamps: true },
 );
 
-
 const File = model("File", fileSchema);
 export default File;

@@ -174,6 +174,7 @@ export const deleteDirectory = async (req, res, next) => {
     }
 
     directoryData.isDeleted = true;
+    directoryData.deletedAt = Date.now();
     await directoryData.save();
 
     return res.json({ message: "Directory moved to trash successfully!" });

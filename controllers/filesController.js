@@ -89,6 +89,7 @@ export const deleteFile = async (req, res, next) => {
     }
 
     file.isDeleted = true;
+    file.deletedAt = Date.now();
     await file.save();
 
     return res.json({ message: "File moved to the trash!" });

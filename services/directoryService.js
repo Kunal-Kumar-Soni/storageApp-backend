@@ -18,43 +18,53 @@ export const hasDeletedAncestor = async (parentDirId, userId) => {
 export const deleteDirectoryPermanently = async (directoryData) => {
   const { _id: id, userId, parentDirId, size } = directoryData;
 
-  async function getDirectoriesContent(id) {
-    let [directories, files] = await Promise.all([
-      Directory.find({ parentDirId: id, userId }).select("_id"),
-      File.find({ parentDirId: id, userId }).select("extension"),
-    ]);
+  try {
+    async function getDirectoriesContent(id) {
+      let [directories, files] = await Promise.all([
+        Directory.find({ parentDirId: id, userId }).select("_id"),
+        File.find({ parentDirId: id, userId }).select("extension"),
+      ]);
 
-    for (const { _id } of directories) {
-      const { directories: childDirectories, files: childFiles } = await getDirectoriesContent(_id);
+      for (const { _id } of directories) {
+        const { directories: childDirectories, files: childFiles } =
+          await getDirectoriesContent(_id);
 
-      directories = [...directories, ...childDirectories];
-      files = [...files, ...childFiles];
+        directories = [...directories, ...childDirectories];
+        files = [...files, ...childFiles];
+      }
+
+      return { directories, files };
     }
 
-    return { directories, files };
+    const { directories, files } = await getDirectoriesContent(id);
+
+    if (files.length > 0) {
+      const keys = files.map(({ _id, extension }) => ({
+        Key: `${_id}${extension}`,
+      }));
+
+      for (let offset = 0; offset < keys.length; offset += 1000) {
+        const result = await deleteS3Files(keys.slice(offset, offset + 1000));
+        if (result.Errors?.length) {
+          throw new Error("S3 could not delete all folder contents. Retry cleanup.");
+        }
+      }
+    }
+
+    await Promise.all([
+      File.deleteMany({
+        _id: { $in: files.map(({ _id }) => _id) },
+        userId,
+      }),
+
+      Directory.deleteMany({
+        _id: { $in: [...directories.map(({ _id }) => _id), id] },
+        userId,
+      }),
+    ]);
+
+    await updateDirectoriesSize(parentDirId, -size);
+  } catch (error) {
+    throw error;
   }
-
-  const { directories, files } = await getDirectoriesContent(id);
-
-  if (files.length > 0) {
-    const keys = files.map(({ _id, extension }) => ({
-      Key: `${_id}${extension}`,
-    }));
-
-    await deleteS3Files(keys);
-  }
-
-  await Promise.all([
-    File.deleteMany({
-      _id: { $in: files.map(({ _id }) => _id) },
-      userId,
-    }),
-
-    Directory.deleteMany({
-      _id: { $in: [...directories.map(({ _id }) => _id), id] },
-      userId,
-    }),
-  ]);
-
-  await updateDirectoriesSize(parentDirId, -size);
 };

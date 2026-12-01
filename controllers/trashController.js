@@ -1,10 +1,7 @@
 import { deleteS3Files } from "../config/s3.js";
 import Directory from "../models/directoryModel.js";
 import File from "../models/fileModel.js";
-import {
-  deleteDirectoryPermanently,
-  hasDeletedAncestor,
-} from "../services/directoryService.js";
+import { deleteDirectoryPermanently, hasDeletedAncestor } from "../services/directoryService.js";
 import { updateDirectoriesSize } from "./filesController.js";
 import { deleteFilePermanently } from "../services/fileService.js";
 
@@ -61,6 +58,7 @@ export const restoreFromTrash = async (req, res, next) => {
     }
 
     item.isDeleted = false;
+    item.deletedAt = null;
     await item.save();
 
     return res.json({ message: "Item restored!!" });
