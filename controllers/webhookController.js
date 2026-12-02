@@ -5,25 +5,13 @@ import User from "../models/userModel.js";
 
 const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
-const PLAN = {
-  plan_TezFOTuBXRSszs: {
-    storageQuotaBytes: 2 * 1024 ** 4,
-  },
-  plan_TezGc86qpAviFU: {
-    storageQuotaBytes: 2 * 1024 ** 4,
-  },
-  plan_TezIEf0LoEdsWx: {
-    storageQuotaBytes: 5 * 1024 ** 4,
-  },
-  plan_TezK4Wc6EwJrT6: {
-    storageQuotaBytes: 5 * 1024 ** 4,
-  },
-  plan_TezLgBhYeFr1Tj: {
-    storageQuotaBytes: 10 * 1024 ** 4,
-  },
-  plan_TezNVbbASNC2kt: {
-    storageQuotaBytes: 10 * 1024 ** 4,
-  },
+export const PLAN = {
+  plan_TezFOTuBXRSszs: { storageQuotaBytes: 2 * 1024 ** 4, billingCycle: "Monthly" },
+  plan_TezGc86qpAviFU: { storageQuotaBytes: 2 * 1024 ** 4, billingCycle: "Yearly" },
+  plan_TezIEf0LoEdsWx: { storageQuotaBytes: 5 * 1024 ** 4, billingCycle: "Monthly" },
+  plan_TezK4Wc6EwJrT6: { storageQuotaBytes: 5 * 1024 ** 4, billingCycle: "Yearly" },
+  plan_TezLgBhYeFr1Tj: { storageQuotaBytes: 10 * 1024 ** 4, billingCycle: "Monthly" },
+  plan_TezNVbbASNC2kt: { storageQuotaBytes: 10 * 1024 ** 4, billingCycle: "Yearly" },
 };
 
 const defaultStorageQuota = 1 * 1024 ** 3;

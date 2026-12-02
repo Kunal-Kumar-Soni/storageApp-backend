@@ -1,6 +1,7 @@
 import express from "express";
 import validateId from "../middleware/validateId.js";
 import {
+  cancelUpload,
   deleteFile,
   getFiles,
   renameFile,
@@ -15,6 +16,7 @@ router.param("id", validateId);
 
 router.post("/upload/initiate", uploadInitiate);
 router.post("/upload/complete", uploadComplete);
+router.delete("/upload/:id", cancelUpload);
 
 //Read
 router.get("/:id", getFiles);

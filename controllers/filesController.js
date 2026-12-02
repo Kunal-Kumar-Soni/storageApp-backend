@@ -196,11 +196,34 @@ export const uploadComplete = async (req, res, next) => {
       return res.status(400).json({ error: "File size doesn't match" });
     }
 
-    fileData.isUploading = false;
-    await fileData.save();
+    const completed = await File.updateOne(
+      { _id: fileData._id, userId: req.user._id, isUploading: true, isDeleted: false },
+      { $set: { isUploading: false } },
+    );
+    if (!completed.modifiedCount) {
+      return res.status(409).json({ error: "Upload is no longer pending." });
+    }
     await updateDirectoriesSize(fileData.parentDirId, fileData.size);
     return res.json({ message: "upload completed" });
   } catch (err) {
     next(err);
+  }
+};
+
+export const cancelUpload = async (req, res, next) => {
+  try {
+    await File.db.transaction(async (session) => {
+      const pending = await File.findOneAndDelete(
+        { _id: req.params.id, userId: req.user._id, isUploading: true },
+        { session },
+      );
+      if (pending) {
+        // The PUT may have finished just before the browser cancelled.
+        await deleteS3File(`${pending._id}${pending.extension}`);
+      }
+    });
+    return res.sendStatus(204);
+  } catch (error) {
+    next(error);
   }
 };

@@ -19,6 +19,7 @@ export const getDirectoryById = async (req, res, next) => {
 
     const [files, directories, breadcrumbs] = await Promise.all([
       File.find({
+        isUploading: { $ne: true },
         parentDirId: directoryData._id,
         userId: user._id,
         isDeleted: false,

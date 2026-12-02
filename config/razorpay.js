@@ -5,10 +5,10 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
-export const createSubscriptionUrl = async (planId, userId) => {
+export const createSubscriptionUrl = async (planId, userId, totalCount) => {
   const { id } = await razorpay.subscriptions.create({
     plan_id: planId,
-    total_count: 120,
+    total_count: totalCount,
     notes: { userId },
   });
   return id;
