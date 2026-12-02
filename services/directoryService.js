@@ -68,3 +68,20 @@ export const deleteDirectoryPermanently = async (directoryData) => {
     throw error;
   }
 };
+
+export const getBreadcrumbs = async (currentDirId, userId) => {
+  const breadcrumbs = [];
+
+  while (currentDirId !== null) {
+    const currentDir = await Directory.findOne({ userId, _id: currentDirId }).select(
+      "name parentDirId",
+    );
+
+    if (!currentDir) throw new Error("Directory not found!");
+    breadcrumbs.push(currentDir);
+
+    currentDirId = currentDir.parentDirId;
+  }
+
+  return breadcrumbs.reverse();
+};
